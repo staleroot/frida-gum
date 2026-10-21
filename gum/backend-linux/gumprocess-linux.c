@@ -1277,7 +1277,14 @@ gum_try_init_libc_info (void)
   if (!gum_try_resolve_dynamic_symbol ("__libc_start_main", &gum_libc_info))
 #endif
   {
-    if (!gum_try_resolve_dynamic_symbol ("exit", &gum_libc_info))
+    /*
+     * Zygisk-style hosts (e.g. ZygiskNext) hide the hosting module's soinfo
+     * and break the linker's symbol lookup for dlsym() callers from within
+     * it, so dlsym("exit") fails with "undefined symbol: exit" while dladdr
+     * on the directly-linked symbol still works (frida-gum #1041).
+     */
+    if (!gum_try_resolve_dynamic_symbol ("exit", &gum_libc_info) &&
+        dladdr (&exit, &gum_libc_info) == 0)
       return NULL;
   }
 
